@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { coupleConfig } from "@/lib/coupleConfig";
+import { coupleUsers } from "@/lib/coupleUsers";
+import { useSecretGardenGesture } from "@/hooks/useSecretGardenGesture";
 import { AuthCard } from "@/components/auth/AuthCard";
 import {
   getDaysUntil,
@@ -35,7 +37,8 @@ import { GamepadIcon } from "@/components/icons/GamepadIcon";
 import { Special19thHomeCard } from "@/components/special-19th/Special19thHomeCard";
 import { ApologyHomeCard } from "@/components/apology/ApologyHomeCard";
 import Link from "next/link";
-import { ArrowUpRight, HeartHandshake } from "lucide-react";
+import { ArrowUpRight, Heart, HeartHandshake } from "lucide-react";
+import gardenReveal from "./gardenReveal.module.css";
 
 const MEMORY_CARD_COUNT = 1;
 
@@ -48,6 +51,7 @@ export function AnniversaryPage() {
   const [editingMemory, setEditingMemory] = useState<MonthversaryMemory | null>(null);
   const [featuredMemoryId, setFeaturedMemoryId] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const { revealing, tapWordmark } = useSecretGardenGesture(coupleUsers.allowedUserIds.some((uid) => uid === currentUser?.uid));
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
@@ -271,11 +275,13 @@ export function AnniversaryPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+2rem)] pt-[calc(env(safe-area-inset-top)+2rem)]">
+      {revealing && <div className={gardenReveal.reveal} aria-hidden="true"><Heart size={24} strokeWidth={1.3} /></div>}
       <header className="mb-6">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-sm font-medium uppercase tracking-[0.24em] text-rose-500">
+          <button type="button" onClick={tapWordmark} onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }}
+            className="text-sm font-medium uppercase tracking-[0.24em] text-rose-500">
             {coupleConfig.appName}
-          </p>
+          </button>
           {currentUser ? (
             <button
               type="button"

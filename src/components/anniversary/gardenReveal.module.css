@@ -1,0 +1,24 @@
+.reveal {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050305;
+  animation: cover 650ms ease both;
+}
+.reveal svg {
+  color: #f2adc0;
+  animation: heart 650ms ease both;
+}
+@keyframes cover {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes heart {
+  0%, 100% { opacity: 0; transform: scale(.86); }
+  52% { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal svg { animation: none; }
+}

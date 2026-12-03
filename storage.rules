@@ -69,6 +69,10 @@ service firebase.storage {
         );
     }
 
+    match /couples/yushef/secretGarden/audio/be-more.mp3 {
+      allow get: if allowedUser();
+    }
+
     match /couples/{coupleId}/weddingTimeline/{momentId}/{fileName} {
       allow read, delete: if allowedUser() && coupleId == 'yushef';
       allow create: if allowedUser() && coupleId == 'yushef'

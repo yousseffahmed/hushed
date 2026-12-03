@@ -22,7 +22,7 @@ gs://yushef-b3534.firebasestorage.app/couples/yushef/secretGarden/audio/be-more.
 2. Open or create the folders `couples/yushef/secretGarden/audio`, with that capitalization.
 3. Make a local copy of the supplied MP3 named `be-more.mp3`, then use **Upload file** inside `audio`. Confirm the uploaded object is named exactly `be-more.mp3` and its content type is `audio/mpeg`.
 4. Keep the object private. If the Firebase Console upload adds `firebaseStorageDownloadTokens` custom metadata, remove that metadata in Google Cloud Storage. A Google Cloud Storage upload can also create the object without a download token.
-5. Deploy the existing two-user Storage rule using the command below. The read-only production check found HTTP 404 for the object and no garden rule in the currently released ruleset. There are no new environment variables.
+5. For a new environment, deploy the existing two-user Storage rule using the command below. Production already has the MP3 and this rule. There are no new environment variables.
 
 Alternatively, upload the supplied file directly with Google Cloud CLI:
 
@@ -30,7 +30,7 @@ Alternatively, upload the supplied file directly with Google Cloud CLI:
 gcloud storage cp --content-type=audio/mpeg --cache-control=private,no-store 'Stephen Sanchez - Be More (Lyrics).mp3' gs://yushef-b3534.firebasestorage.app/couples/yushef/secretGarden/audio/be-more.mp3
 ```
 
-For browser SDK downloads, check the bucket CORS policy for `GET` from your deployed Yushef origin and any localhost origin you use. Merge these origins into the existing policy if needed. Firebase Auth and the exact-path Storage rule authorize the read. [Firebase browser download setup](https://firebase.google.com/docs/storage/web/download-files#cors_configuration) · [Cloud Storage CORS configuration](https://cloud.google.com/storage/docs/using-cors)
+The production bucket allows cross-origin `GET` requests from `https://hushed.vercel.app`. When using a new domain or localhost, add its exact origin to the bucket CORS policy. Firebase Auth and the exact-path Storage rule authorize the read. [Firebase browser download setup](https://firebase.google.com/docs/storage/web/download-files#cors_configuration) · [Cloud Storage CORS configuration](https://cloud.google.com/storage/docs/using-cors)
 
 The garden downloads the file through the authenticated SDK and plays an in-memory blob URL using a single looping audio element. It attempts playback when the source loads. If Safari blocks it, **Tap to hear our song ♡** appears and tapping the sound button starts audio directly. The flowers remain visible. The same button mutes or unmutes in place during playback and resumes if playback pauses after the tab or app is backgrounded. Leaving pauses playback, clears the source, and revokes the blob URL. The interface distinguishes missing files, denied access, network failures, invalid formats and playback errors.
 
@@ -77,4 +77,6 @@ The fixed garden previously set an explicit `100dvh` height while the document c
 
 The rebuilt app was checked in Chromium and WebKit at 390 × 844, 393 × 852, 430 × 932, and 1440 × 900. Pixel checks found black edges even when the scene was deliberately shortened to expose the document. The signed-out route also showed black above and below the page content on iPhone 17 Pro Simulator Safari. Installed PWA and physical phone-call interruption checks remain unverified.
 
-With a locally mocked Firebase response containing the supplied MP3, both browser engines decoded and played the full 3:52 file. Tests covered rejected autoplay, tap-to-play, muting without restarting, looping at the end of the file, background pause and tap-to-resume, close/reopen cleanup, and separate responses for HTTP 403, 404 and non-audio content. Production still needs the private object upload and Storage rule deployment.
+With a locally mocked Firebase response containing the supplied MP3, both browser engines decoded and played the full 3:52 file. Tests covered rejected autoplay, tap-to-play, muting without restarting, looping at the end of the file, background pause and tap-to-resume, close/reopen cleanup, and separate responses for HTTP 403, 404 and non-audio content.
+
+After the production upload, the authenticated media request returned HTTP 206 but WebKit rejected the response because it had no `Access-Control-Allow-Origin` header. Adding the deployed site to the bucket's GET CORS configuration resolved that failure. The live site fetched the uploaded file and advanced the audio playhead in Chromium and WebKit.

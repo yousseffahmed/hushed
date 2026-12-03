@@ -12,19 +12,27 @@ The visual reference is [Kenzamn's Lily Point-Lines](https://github.com/Kenzamn/
 
 ## Soundtrack Setup
 
-Provide a licensed MP3 of **Be More by Stephen Sanchez**, up to 20 MiB. Upload it as `audio/mpeg` to the private object below. A Google Cloud Storage Console or CLI upload lets you leave the Firebase download-token metadata unset. Keep the object private and avoid creating a shareable download URL.
+The supplied `Stephen Sanchez - Be More (Lyrics).mp3` is a valid stereo MP3 (3:52, 3.6 MB). The app reads Firebase Storage, so leaving this file in the repository directory does not make it available to the app. The local file is excluded from Git and Vercel CLI deployments.
 
 ```text
 gs://yushef-b3534.firebasestorage.app/couples/yushef/secretGarden/audio/be-more.mp3
 ```
 
+1. In [Firebase Console](https://console.firebase.google.com/project/yushef-b3534/storage), open project `yushef-b3534`, then **Storage → Files**. Select bucket `yushef-b3534.firebasestorage.app`.
+2. Open or create the folders `couples/yushef/secretGarden/audio`, with that capitalization.
+3. Make a local copy of the supplied MP3 named `be-more.mp3`, then use **Upload file** inside `audio`. Confirm the uploaded object is named exactly `be-more.mp3` and its content type is `audio/mpeg`.
+4. Keep the object private. If the Firebase Console upload adds `firebaseStorageDownloadTokens` custom metadata, remove that metadata in Google Cloud Storage. A Google Cloud Storage upload can also create the object without a download token.
+5. Deploy the existing two-user Storage rule using the command below. The read-only production check found HTTP 404 for the object and no garden rule in the currently released ruleset. There are no new environment variables.
+
+Alternatively, upload the supplied file directly with Google Cloud CLI:
+
 ```sh
-gcloud storage cp --content-type=audio/mpeg --cache-control=private,no-store ./be-more.mp3 gs://yushef-b3534.firebasestorage.app/couples/yushef/secretGarden/audio/be-more.mp3
+gcloud storage cp --content-type=audio/mpeg --cache-control=private,no-store 'Stephen Sanchez - Be More (Lyrics).mp3' gs://yushef-b3534.firebasestorage.app/couples/yushef/secretGarden/audio/be-more.mp3
 ```
 
 For browser SDK downloads, check the bucket CORS policy for `GET` from your deployed Yushef origin and any localhost origin you use. Merge these origins into the existing policy if needed. Firebase Auth and the exact-path Storage rule authorize the read. [Firebase browser download setup](https://firebase.google.com/docs/storage/web/download-files#cors_configuration) · [Cloud Storage CORS configuration](https://cloud.google.com/storage/docs/using-cors)
 
-The garden downloads the file through the authenticated SDK and plays an in-memory blob URL using a single looping audio element. Entry from the wordmark attempts playback after the source loads. Safari may require a fresh tap because navigation and the authenticated download outlast the original gesture. **Touch to enter** starts audio from a direct tap. The sound button pauses or resumes, and leaving pauses playback, clears the source, and revokes the blob URL. The flowers can open silently while the file is missing or slow to load.
+The garden downloads the file through the authenticated SDK and plays an in-memory blob URL using a single looping audio element. It attempts playback when the source loads. If Safari blocks it, **Tap to hear our song ♡** appears and tapping the sound button starts audio directly. The flowers remain visible. The same button mutes or unmutes in place during playback and resumes if playback pauses after the tab or app is backgrounded. Leaving pauses playback, clears the source, and revokes the blob URL. The interface distinguishes missing files, denied access, network failures, invalid formats and playback errors.
 
 ## Files
 
@@ -37,10 +45,11 @@ The garden downloads the file through the authenticated SDK and plays an in-memo
 | `src/lib/secretGardenConfig.ts` | Dedication, track name and Storage path |
 | `storage.rules`, `tests/secretGardenStorage.test.cjs` | Exact-object get permission, emulator coverage |
 | `package.json`, `package-lock.json` | `three` and development-only `@types/three` |
+| `.gitignore`, `.vercelignore` | Exclude local soundtrack files from Git and Vercel CLI packaging |
 
 ## Deployment
 
-From the Firebase project directory, deploy the Storage rule. Deploy the frontend to the existing linked Vercel project after the rule is live.
+From the Firebase project directory, deploy the Storage rule. Upload the MP3 using the steps above. Deploy the frontend to the existing linked Vercel project to ship the viewport and playback changes. Uploading or replacing the MP3 in Storage does not require a Vercel rebuild.
 
 ```sh
 firebase deploy --only storage --project yushef-b3534
@@ -61,3 +70,11 @@ firebase emulators:exec --config firebase.wedding-test.json --project demo-yushe
 - A generated three-second tone tested looping, play/pause, cleanup, and reopening. WebKit accepted direct tap-to-play. A simulated Chromium autoplay denial exercised the fallback button.
 - The Storage emulator allowed both accounts to fetch the exact file and denied outsiders, unauthenticated users, listing, alternate paths, replacement and deletion. Tests made zero production audio requests.
 - All existing routes, the manifest, and the messaging worker returned HTTP 200 in the local build. Physical iPhone PWA playback, hardware safe-area insets, and device frame rates still need a device check.
+
+### Background and Soundtrack Fix
+
+The fixed garden previously set an explicit `100dvh` height while the document continued to paint the shared cream background and body gradient. If the browser displayed any area outside the scene, that paint was visible at the bottom or through the translucent status-bar region. The fixed panel now uses edge insets, and a scoped selector paints the scene, document and body black for the duration of the route. The controls and dedication still apply safe-area spacing. Home restores its original gradient, scrolling and theme color when the garden closes.
+
+The rebuilt app was checked in Chromium and WebKit at 390 × 844, 393 × 852, 430 × 932, and 1440 × 900. Pixel checks found black edges even when the scene was deliberately shortened to expose the document. The signed-out route also showed black above and below the page content on iPhone 17 Pro Simulator Safari. Installed PWA and physical phone-call interruption checks remain unverified.
+
+With a locally mocked Firebase response containing the supplied MP3, both browser engines decoded and played the full 3:52 file. Tests covered rejected autoplay, tap-to-play, muting without restarting, looping at the end of the file, background pause and tap-to-resume, close/reopen cleanup, and separate responses for HTTP 403, 404 and non-audio content. Production still needs the private object upload and Storage rule deployment.
